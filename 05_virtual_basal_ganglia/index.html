@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Virtual Basal Ganglia</title>
+<meta name="claude:search" content="An interactive firing-rate model of the basal ganglia direct, indirect and hyperdirect pathways. Move sliders to lower dopamine or stimulate the subthalamic nucleus and watch the circuit diagram, activity bars and movement drive change. A teaching toy for Parkinson's disease and deep brain stimulation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2125;--mute:#626a73;--line:#d9d6cd;--exc:#c2571a;--inh:#2563a8;--acc:#1f7a5c}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1d2125;--ink:#eceae4;--mute:#9aa3ad;--line:#343a41;--exc:#f08a4b;--inh:#6aa8ee;--acc:#4cc39a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px}
+h1{margin:0 0 4px;font-size:1.6rem}p{color:var(--mute);margin:6px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px}
+button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+label{display:block;margin:8px 0}input[type=range]{width:100%;accent-color:var(--acc)}
+svg{width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Virtual Basal Ganglia</h1>
+<p>Lower dopamine, then stimulate the subthalamic nucleus (STN). Line thickness shows how active each pathway is. <span style="color:var(--exc)">Orange excites</span>, <span style="color:var(--inh)">blue inhibits</span>.</p>
+
+<div class="card">
+<button data-p="50,80,0">Healthy</button> <button data-p="10,80,0">Parkinsonian</button> <button data-p="10,80,80">Parkinsonian + DBS</button> <button data-p="90,80,0">High dopamine</button>
+<label>Dopamine <b id="vda"></b><input type="range" id="da" min="0" max="100" value="50"></label>
+<label>Cortical "go" command <b id="vctx"></b><input type="range" id="ctx" min="0" max="100" value="80"></label>
+<label>STN stimulation (DBS) <b id="vdbs"></b><input type="range" id="dbs" min="0" max="100" value="0"></label>
+<label><input type="checkbox" id="naive"> Treat stimulation as simply exciting the STN (the naive assumption)</label>
+</div>
+
+<div class="card"><svg id="net" viewBox="0 0 640 430" role="img" aria-label="Basal ganglia circuit"></svg></div>
+<div class="card"><b>Movement drive (thalamus output): <span id="drive"></span></b>
+<svg id="trace" viewBox="0 0 640 140" role="img" aria-label="Movement drive over time"></svg>
+<p id="explain" aria-live="polite"></p></div>
+
+<div class="card"><p><b>What the model is.</b> Each nucleus is one number between 0 and 1 that relaxes toward a weighted sum of its inputs. Dopamine strengthens the cortex's effect on D1 striatal neurons (direct pathway) and weakens it on D2 neurons (indirect pathway).</p>
+<p><b>What it leaves out.</b> Spikes, oscillations (such as the beta rhythm linked to Parkinson's), most feedback loops and real units. The weights were chosen to show the textbook behaviour, not fitted to data. How deep brain stimulation works is still debated; here it reduces the STN's influence on its targets, a common simplification in rate models. Not for any medical decision.</p></div>
+</main>
+<script>
+const clip=x=>Math.min(1,Math.max(0,x));
+// One Euler step. Exposed as a pure function so tests can use it.
+function step(s,p,dt){
+  const stnOut = p.naive ? clip(s.stn+p.dbs) : s.stn*(1-p.dbs);
+  const t={
+    d1: clip(p.ctx*(0.4+1.2*p.da)),
+    d2: clip(p.ctx*(1.6-1.2*p.da)),
+    gpe: clip(0.8+0.5*stnOut-0.8*s.d2),
+    stn: clip(0.3+0.25*p.ctx-0.8*s.gpe),
+    gpi: clip(0.6+0.8*stnOut-0.8*s.d1-0.3*s.gpe),
+    thal: clip(0.9-s.gpi)};
+  const n={}; for(const k in t) n[k]=s[k]+dt*(t[k]-s[k]); n.stnOut=stnOut; return n;
+}
+function steady(p){let s={d1:0,d2:0,gpe:.5,stn:.5,gpi:.5,thal:.4};for(let i=0;i<2000;i++)s=step(s,p,0.05);return s;}
+</script>
+<script>
+const NODES={ctx:["Cortex",320,40],d1:["Striatum D1",170,130],d2:["Striatum D2",470,130],gpe:["GPe",470,245],stn:["STN",470,365],gpi:["GPi / SNr",170,300],thal:["Thalamus",60,190]};
+const EDGES=[["ctx","d1",1],["ctx","d2",1],["ctx","stn",1],["d1","gpi",-1],["d2","gpe",-1],["gpe","stn",-1],["stn","gpe",1],["stn","gpi",1],["gpe","gpi",-1],["gpi","thal",-1]];
+const NS="http://www.w3.org/2000/svg",net=document.getElementById("net");
+function el(tag,a,parent){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);parent.appendChild(e);return e;}
+const defs=el("defs",{},net);
+for(const [id,c] of [["a","--exc"],["b","--inh"]]){const m=el("marker",{id,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:12,markerHeight:12,markerUnits:"userSpaceOnUse",orient:"auto"},defs);el("path",{d:id==="a"?"M0 0L10 5L0 10z":"M7 0h3v10H7z",style:`fill:var(${c})`},m);}
+const lines=EDGES.map(([a,b,sg])=>{const [,x1,y1]=NODES[a],[,x2,y2]=NODES[b],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+  const off=(a==="gpe"&&b==="stn")?14:(a==="stn"&&b==="gpe")?14:0, trim=Math.min(Math.abs(58/ux),Math.abs(28/uy));
+  return el("line",{x1:x1+ux*trim-uy*off,y1:y1+uy*trim+ux*off,x2:x2-ux*trim-uy*off,y2:y2-uy*trim+ux*off,style:`stroke:var(${sg>0?"--exc":"--inh"})`,"marker-end":`url(#${sg>0?"a":"b"})`},net);});
+const boxes={};
+for(const k in NODES){const [name,x,y]=NODES[k];el("rect",{x:x-55,y:y-25,width:110,height:50,rx:9,style:"fill:var(--card);stroke:var(--line)"},net);
+  const bar=el("rect",{x:x-47,y:y+11,height:7,width:0,style:"fill:var(--acc)"},net);
+  el("text",{x,y:y+3,"text-anchor":"middle",style:"fill:var(--ink);font-size:14px"},net).textContent=name;boxes[k]=bar;}
+const ids=["da","ctx","dbs"],inputs=Object.fromEntries(ids.concat("naive").map(i=>[i,document.getElementById(i)]));
+const params=()=>({da:inputs.da.value/100,ctx:inputs.ctx.value/100,dbs:inputs.dbs.value/100,naive:inputs.naive.checked});
+let state=steady(params()),history=Array(160).fill(state.thal);
+const path=el("path",{fill:"none",style:"stroke:var(--acc);stroke-width:2.5"},document.getElementById("trace"));
+const healthy=steady({da:.5,ctx:.8,dbs:0,naive:false}).thal;
+el("line",{x1:0,x2:640,y1:130-120*healthy,y2:130-120*healthy,style:"stroke:var(--mute);stroke-dasharray:5 5"},document.getElementById("trace"));
+el("text",{x:4,y:124-120*healthy,style:"fill:var(--mute);font-size:12px"},document.getElementById("trace")).textContent="healthy preset";
+function draw(){
+  const p=params();state=step(state,p,0.12);const v={...state,ctx:p.ctx};
+  EDGES.forEach(([a],i)=>{const act=a==="stn"?state.stnOut:v[a];lines[i].style.strokeWidth=1+7*act;lines[i].style.opacity=0.25+0.75*act;});
+  for(const k in boxes)boxes[k].setAttribute("width",94*v[k]);
+  history.push(state.thal);history.shift();
+  path.setAttribute("d",history.map((y,i)=>`${i?"L":"M"}${i*4},${130-120*y}`).join(""));
+  document.getElementById("drive").textContent=Math.round(state.thal*100)+"%";
+  for(const i of ids)document.getElementById("v"+i).textContent=inputs[i].value+"%";
+  let msg="Dopamine favours the direct pathway, which releases the thalamus from GPi braking.";
+  if(p.da<0.3&&p.dbs<0.3)msg="With little dopamine the indirect pathway wins: GPe is suppressed, the STN drives GPi harder, and the thalamus is held back.";
+  else if(p.dbs>=0.3&&p.naive)msg="If stimulation only excited the STN, GPi would brake even harder. Clinically, STN stimulation improves movement, so this assumption fails.";
+  else if(p.dbs>=0.3)msg="Stimulation cuts the STN's push on GPi, so the brake on the thalamus loosens even though dopamine is unchanged.";
+  const e=document.getElementById("explain");if(e.textContent!==msg)e.textContent=msg;
+}
+document.querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{const [a,c,d]=b.dataset.p.split(",");inputs.da.value=a;inputs.ctx.value=c;inputs.dbs.value=d;inputs.naive.checked=false;});
+setInterval(draw,50);draw();
+</script></body></html>

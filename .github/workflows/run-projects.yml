@@ -1,0 +1,56 @@
+name: Run projects on real data
+on:
+  push:
+    paths: ["ci/run-mode"]      # contains "quick" or "full"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {project: 01_bci_honesty_audit, quick: "--subjects 10"}
+          - {project: 02_artifact_or_brain, quick: "--subjects 10"}
+          - {project: 03_sleep_brain_age, quick: "--max-recordings 30"}
+          - {project: 04_gut_brain_gene_map, quick: "--donors 9861"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - name: Run
+        env:
+          PROJECT: ${{ matrix.project }}
+          QUICK: ${{ matrix.quick }}
+        run: |
+          set -o pipefail
+          if [ "$(cat ci/run-mode)" = "quick" ]; then out=results_quick; extra="$QUICK"; else out=results; extra=""; fi
+          mkdir -p "$PROJECT/$out"
+          python -u "$PROJECT/run.py" --data-dir "$RUNNER_TEMP/data" --out "$PROJECT/$out" $extra 2>&1 | tee "$PROJECT/$out/log.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.project }}
+          path: ${{ matrix.project }}/results*
+  save:
+    needs: analyse
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.ref_name }}"}
+      - uses: actions/download-artifact@v4
+        with: {path: _artifacts}
+      - name: Commit results
+        run: |
+          for d in _artifacts/*; do cp -r "$d"/. "$(basename "$d")"/; done
+          rm -rf _artifacts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A 0[1-4]_*/results*
+          git diff --cached --quiet || git commit -m "Add results from run ${{ github.run_id }}"
+          git pull --rebase && git push

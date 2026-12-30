@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+data/
+__pycache__/
+*.part
+forgetting_data.*
