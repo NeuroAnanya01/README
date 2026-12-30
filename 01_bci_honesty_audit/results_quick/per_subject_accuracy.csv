@@ -1,0 +1,61 @@
+decoder,scheme,subject,accuracy
+CSP + LDA,random_trials,1,0.7111111111111111
+CSP + LDA,random_trials,2,0.7333333333333333
+CSP + LDA,random_trials,3,0.3333333333333333
+CSP + LDA,random_trials,4,0.5111111111111111
+CSP + LDA,random_trials,5,0.6
+CSP + LDA,random_trials,6,0.4222222222222222
+CSP + LDA,random_trials,7,0.8666666666666667
+CSP + LDA,random_trials,8,0.5555555555555556
+CSP + LDA,random_trials,9,0.5555555555555556
+CSP + LDA,random_trials,10,0.5111111111111111
+CSP + LDA,unseen_people,1,0.7555555555555555
+CSP + LDA,unseen_people,2,0.5555555555555556
+CSP + LDA,unseen_people,3,0.35555555555555557
+CSP + LDA,unseen_people,4,0.7333333333333333
+CSP + LDA,unseen_people,5,0.5555555555555556
+CSP + LDA,unseen_people,6,0.5333333333333333
+CSP + LDA,unseen_people,7,0.7777777777777778
+CSP + LDA,unseen_people,8,0.5777777777777777
+CSP + LDA,unseen_people,9,0.5333333333333333
+CSP + LDA,unseen_people,10,0.6444444444444445
+CSP + LDA,within_person,1,0.6888888888888889
+CSP + LDA,within_person,2,0.8666666666666667
+CSP + LDA,within_person,3,0.5333333333333333
+CSP + LDA,within_person,4,0.6666666666666666
+CSP + LDA,within_person,5,0.5555555555555556
+CSP + LDA,within_person,6,0.4666666666666667
+CSP + LDA,within_person,7,0.9111111111111111
+CSP + LDA,within_person,8,0.4666666666666667
+CSP + LDA,within_person,9,0.4888888888888889
+CSP + LDA,within_person,10,0.5777777777777777
+Tangent space + LR,random_trials,1,0.6666666666666666
+Tangent space + LR,random_trials,2,0.8
+Tangent space + LR,random_trials,3,0.5555555555555556
+Tangent space + LR,random_trials,4,0.5333333333333333
+Tangent space + LR,random_trials,5,0.4888888888888889
+Tangent space + LR,random_trials,6,0.6444444444444445
+Tangent space + LR,random_trials,7,0.9111111111111111
+Tangent space + LR,random_trials,8,0.5333333333333333
+Tangent space + LR,random_trials,9,0.6
+Tangent space + LR,random_trials,10,0.5777777777777777
+Tangent space + LR,unseen_people,1,0.5111111111111111
+Tangent space + LR,unseen_people,2,0.6444444444444445
+Tangent space + LR,unseen_people,3,0.4666666666666667
+Tangent space + LR,unseen_people,4,0.6
+Tangent space + LR,unseen_people,5,0.5111111111111111
+Tangent space + LR,unseen_people,6,0.6666666666666666
+Tangent space + LR,unseen_people,7,0.7555555555555555
+Tangent space + LR,unseen_people,8,0.5333333333333333
+Tangent space + LR,unseen_people,9,0.6
+Tangent space + LR,unseen_people,10,0.6222222222222222
+Tangent space + LR,within_person,1,0.7333333333333333
+Tangent space + LR,within_person,2,0.9333333333333333
+Tangent space + LR,within_person,3,0.6
+Tangent space + LR,within_person,4,0.6444444444444445
+Tangent space + LR,within_person,5,0.5111111111111111
+Tangent space + LR,within_person,6,0.4444444444444444
+Tangent space + LR,within_person,7,0.8888888888888888
+Tangent space + LR,within_person,8,0.5555555555555556
+Tangent space + LR,within_person,9,0.6444444444444445
+Tangent space + LR,within_person,10,0.5555555555555556
